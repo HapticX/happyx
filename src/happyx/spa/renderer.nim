@@ -171,7 +171,7 @@ macro rf*(name: untyped): untyped =
   ## ⚠ Works only on JS backend ⚠
   ## 
   when defined(js):
-    inc uniqueMacroIndex
+    system.inc uniqueMacroIndex
     let
       nameStr = $name
       uniqName = fmt"_res{uniqueMacroIndex.value}"
@@ -527,7 +527,7 @@ macro buildHtml*(root, html: untyped): untyped =
   ##        echo buildHtml(`div`):
   ##          while state < 10:
   ##            nim:
-  ##              inc state
+  ##              system.inc state
   ##            "{state}th"
   ## 
   ##   - rawHtml statement
