@@ -1527,9 +1527,3 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
       result.add(i)
     result.add(ident("__el" & $elemEventId))
     inc uniqueId
-```[cite: 2]
-
-Once you commit this to `master`, grab the new SHA and reinstall:
-```fish
-rm -rf ~/.nimble/pkgcache/*happyx*
-nimble install https://github.com/quimt/happyx@#$(git ls-remote https://github.com/quimt/happyx.git refs/heads/master | cut -f1)
