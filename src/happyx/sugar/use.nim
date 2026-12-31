@@ -46,11 +46,11 @@ macro use*(expr: untyped, inComp: static[bool] = false, compTmpVar: string = "")
   if statement.kind in nnkCallKinds:
     # Default constructor
     if statement[1].kind in {nnkIdent, nnkCall}:
-      result = useComponent(statement, false, inComp, "", compTmpVar, cycleVars, false)
+      result = useComponent(statement, false, inComp, newEmptyNode(), compTmpVar, cycleVars, false)
       return result
     # Component constructor
     elif statement[1].kind == nnkInfix:
-      result = useComponent(statement, false, inComp, "", compTmpVar, cycleVars, false, constructor = true)
+      result = useComponent(statement, false, inComp, newEmptyNode(), compTmpVar, cycleVars, false, constructor = true)
       return result
   else:
     throwDefect(
