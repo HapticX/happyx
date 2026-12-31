@@ -619,7 +619,7 @@ when enableDefaultComponents:
     var cycleVars = newSeq[NimNode]()
     result = buildHtmlProcedure(
       ident"tDiv", html, cycleVars = cycleVars, inCycle = inCycle, inComponent = inComponent,
-      cycleTmpVar = "cycleCounter", compTmpVar = ident"compCounter"
+      cycleTmpVar = ident"cycleCounter", compTmpVar = ident"compCounter"
     ).add(newNimNode(nnkExprEqExpr).add(ident"onlyChildren", newLit(true)))
 
 
