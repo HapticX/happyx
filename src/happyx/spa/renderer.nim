@@ -171,7 +171,7 @@ macro rf*(name: untyped): untyped =
   ## ⚠ Works only on JS backend ⚠
   ## 
   when defined(js):
-    system.inc uniqueMacroIndex
+    inc uniqueMacroIndex
     let
       nameStr = $name
       uniqName = fmt"_res{uniqueMacroIndex.value}"
