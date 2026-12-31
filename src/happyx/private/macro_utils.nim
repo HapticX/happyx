@@ -34,7 +34,7 @@ when not declared(macrocache.contains):
 
 proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                          componentName: NimNode = newEmptyNode(), inCycle: bool = false,
-                         cycleTmpVar: string = "", compTmpVar: NimNode = newEmptyNode(),
+                         cycleTmpVar: NimNode = newEmptyNode(), compTmpVar: NimNode = newEmptyNode(),
                          cycleVars: var seq[NimNode], parent: NimNode = newEmptyNode()): NimNode
 
 
@@ -185,7 +185,7 @@ proc liveviewParam*(name: string): NimNode =
 
 
 proc useComponent*(statement: NimNode, inCycle, inComponent: bool,
-                   cycleTmpVar: string, compTmpVar: NimNode, cycleVars: var seq[NimNode],
+                   cycleTmpVar: NimNode, compTmpVar: NimNode, cycleVars: var seq[NimNode],
                    returnTagRef: bool = true, constructor: bool = false,
                    nameIsIdent: bool = false): NimNode =
   var
@@ -209,14 +209,14 @@ proc useComponent*(statement: NimNode, inCycle, inComponent: bool,
     hasGenerics = generics.kind != nnkEmpty
     componentName = fmt"comp{uniqueId.value}"
     componentNameIdent =
-      if cycleTmpVar == "" and compTmpVar.kind == nnkEmpty:
+      if cycleTmpVar.kind == nnkEmpty and compTmpVar.kind == nnkEmpty:
         newLit(componentName)
-      elif compTmpVar.kind == nnkEmpty and cycleTmpVar != "":
-        newCall("&", newLit(componentName), newCall("&", newLit"__", newCall("$", ident(cycleTmpVar))))
-      elif cycleTmpVar == "" and compTmpVar.kind != nnkEmpty:
+      elif compTmpVar.kind == nnkEmpty and cycleTmpVar.kind != nnkEmpty:
+        newCall("&", newLit(componentName), newCall("&", newLit"__", newCall("$", cycleTmpVar)))
+      elif cycleTmpVar.kind == nnkEmpty and compTmpVar.kind != nnkEmpty:
         newCall("&", newLit(componentName), newCall("$", compTmpVar))
       else:
-        newCall("&", newLit(componentName), newCall("&", newCall("$", compTmpVar), newCall("&", newLit"__", newCall("$", ident(cycleTmpVar)))))
+        newCall("&", newLit(componentName), newCall("&", newCall("$", compTmpVar), newCall("&", newLit"__", newCall("$", cycleTmpVar))))
     componentSlotIdent = newNimNode(nnkWhenStmt).add(newNimNode(nnkElifBranch).add(
       newCall("declared", ident"cycleCounter"),
       newCall("&", componentNameIdent, newCall("&", newLit"____", newCall("$", ident"cycleCounter")))
@@ -335,10 +335,6 @@ proc useComponent*(statement: NimNode, inCycle, inComponent: bool,
                   newCall("buildHtmlSlot", componentSlot, newLit(false), newLit(false))
                 )
               ),
-              # buildHtmlProcedure(
-              #   ident"div", componentSlot, inComponent, ident(componentName),
-              #   inCycle, "cycleCounter", ident"compCounter", cycleVars
-              # ).add(newNimNode(nnkExprEqExpr).add(ident"onlyChildren", newLit(true))),
             ),
             newAssignment(
               newDotExpr(ident(componentName), ident"slotData"),
@@ -694,7 +690,7 @@ proc replaceSelfComponent*(statement, componentName: NimNode, parent: NimNode = 
 
 proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                          componentName: NimNode = newEmptyNode(), inCycle: bool = false,
-                         cycleTmpVar: string = "", compTmpVar: NimNode = newEmptyNode(),
+                         cycleTmpVar: NimNode = newEmptyNode(), compTmpVar: NimNode = newEmptyNode(),
                          cycleVars: var seq[NimNode], parent: NimNode = newEmptyNode()): NimNode =
   ## Builds HTML
   ## 
@@ -746,24 +742,14 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
       result.add(newCall("tagFromString", node))
     
     elif statement.kind == nnkCall and statement[0] == ident"lazy" and statement.len == 2 and statement[1].kind == nnkStmtList:
-      # result.add(newCall("initTag", newLit"div", newCall("@", newNimNode(nnkBracket).add(newStmtList(
-      #   newLetStmt(ident"_lazy", newCall("initTag", newLit"div")),
-      #   newNimNode(nnkAsgn).add(newDotExpr(ident"_lazy", ident"lazy"), newLit(true)),
-      #   newCall("add", ident"_lazy", newCall("buildHtml", statement[1])),
-      #   ident"_lazy"
-      # )))))
       result.add(
-        # newCall("initTag", newLit"div", newCall("@", newNimNode(nnkBracket).add(
-          newCall("lazyTag", newLambda(
-            newStmtList(
-              # newCall("buildHtml", statement[1]),
-              buildHtmlProcedure(ident"tDiv", statement[1], inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars),
-            ),
-            @[ident"TagRef"])
-          )
-        )# ), newLit(true)
-      # ))
-      # echo result[^1].toStrLit
+        newCall("lazyTag", newLambda(
+          newStmtList(
+            buildHtmlProcedure(ident"tDiv", statement[1], inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars),
+          ),
+          @[ident"TagRef"])
+        )
+      )
 
     elif statement.kind == nnkCall and statement[0].kind != nnkPrefix:
       let
@@ -842,9 +828,6 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                     "add",
                     ident"_anonymousTag",
                     newCall("buildHtml", statementList)
-                    # buildHtmlProcedure(
-                    #   ident"div", statementList, inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars
-                    # ).add(newNimNode(nnkExprEqExpr).add(ident"onlyChildren", newLit(true)))
                   ),
                   ident"_anonymousTag"
                 )
@@ -1072,7 +1055,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
         # Detect in component and in cycle
         if inCycle:
           let
-            cycleVar = " + " & cycleTmpVar  & ")}"
+            cycleVar = " + " & $cycleTmpVar & ")}"
             registerEvent = fmt"registerEventScoped{uniqueId.value}{uniqueId.value+2}"
             callRegister = newCall(registerEvent)
           when defined(js):
@@ -1127,10 +1110,10 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                 newCall(
                   "[]=",
                   ident"componentEventHandlers",
-                  newCall("-", newCall("+", newLit(uniqueId.value), ident(cycleTmpVar))),
+                  newCall("-", newCall("+", newLit(uniqueId.value), cycleTmpVar)),
                   callRegister
                 ),
-                newCall(bindSym("inc",brOpen), ident(cycleTmpVar)),
+                newCall(bindSym("inc", brOpen), cycleTmpVar),
                 newCall("initTag", newLit"div", newCall("@", newNimNode(nnkBracket)), newLit(true)),
               )
             )
@@ -1173,7 +1156,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
         # not in component but in cycle
         if inCycle:
           let
-            cycleVar = " + " & cycleTmpVar  & ")}"
+            cycleVar = " + " & $cycleTmpVar & ")}"
             registerEvent = fmt"registerEventScoped{uniqueId.value}{uniqueId.value+2}"
             callRegister = newCall(registerEvent)
           when defined(js):
@@ -1225,10 +1208,10 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                 newCall(
                   "[]=",
                   ident"eventHandlers",
-                  newCall("-", newCall("+", newLit(uniqueId.value), ident(cycleTmpVar))),
+                  newCall("-", newCall("+", newLit(uniqueId.value), cycleTmpVar)),
                   callRegister
                 ),
-                newCall(bindSym("inc",brOpen), ident(cycleTmpVar)),
+                newCall(bindSym("inc", brOpen), cycleTmpVar),
                 newCall("initTag", newLit"div", newCall("@", newNimNode(nnkBracket)), newLit(true))
               )
             )
@@ -1260,10 +1243,6 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
               ),
               newCall("initTag", newLit"div", newCall("@", newNimNode(nnkBracket)), newLit(true))
             ))
-      # echo result.toStrLit
-      # if events.len > 0:
-      # echo events.len
-      # echo "NEW EVENT: ", events[^1].toStrLit
       inc uniqueId
     
     elif statement.kind in {nnkIdent, nnkBracketExpr, nnkDotExpr} and statement notin [ident"@", ident":="]:
@@ -1280,10 +1259,10 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
         # slot
         let
           cycleCounter =
-            if cycleTmpVar == "":
+            if cycleTmpVar.kind == nnkEmpty:
               newLit(0)
             else:
-              ident(cycleTmpVar)
+              cycleTmpVar
           compCounter =
             if compTmpVar == newEmptyNode():
               newLit""
@@ -1379,7 +1358,6 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
     
     elif statement.kind == nnkCurly and statement.len == 1:
       # variables and procedures
-      # echo statement.toStrLit
       result.add(newNimNode(nnkWhenStmt).add(newNimNode(nnkElifBranch).add(
         newCall(
           "is", statement[0], ident"TagRef"
@@ -1391,7 +1369,6 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
       ), newNimNode(nnkElse).add(
         newCall("initTag", newCall("$", statement[0]), newLit(true))
       )))
-      # echo result[^1].toStrLit
     
     # if-elif or case-of
     elif statement.kind in [nnkCaseStmt, nnkIfStmt, nnkIfExpr, nnkWhenStmt]:
@@ -1450,13 +1427,14 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
     #   ...
     elif statement.kind == nnkForStmt:
       var
-        unqn = fmt"c{uniqueId.value}"
-        cycleName = ident(fmt"__r{uniqueId.value}")
+        unqn = genSym(nskVar, "c")
+        cycleName = genSym(nskVar, "__r")
       # extract cycle variables
       for i in 0..statement.len-3:
         cycleVars.add statement[i]
       inc uniqueId
-      if cycleTmpVar == "" or cycleTmpVar == "cycleCounter":
+      let isDefaultCycle = cycleTmpVar.kind == nnkEmpty or $cycleTmpVar == "cycleCounter"
+      if isDefaultCycle:
         statement[^1] = newStmtList(
           newCall(
             "add",
@@ -1478,18 +1456,18 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
         )
       for i in 0..statement.len-3:
         discard cycleVars.pop()
-      if cycleTmpVar == "" or cycleTmpVar == "cycleCounter":
+      if isDefaultCycle:
         statement[^1].insert(0, newNimNode(nnkAsgn).add(
           ident"scopedCycleCounter",
-          ident(unqn)
+          unqn
         ))
-        statement[^1].insert(0, newCall(bindSym("inc",brOpen), ident(unqn)))
+        statement[^1].insert(0, newCall(bindSym("inc", brOpen), unqn))
       else:
         statement[^1].insert(0, newNimNode(nnkAsgn).add(
           ident"scopedCycleCounter",
-          ident(cycleTmpVar)
+          cycleTmpVar
         ))
-        statement[^1].insert(0, newCall(bindSym("inc",brOpen), ident(cycleTmpVar)))
+        statement[^1].insert(0, newCall(bindSym("inc", brOpen), cycleTmpVar))
       statement[^1].add(newNimNode(nnkAsgn).add(
         ident"scopedCycleCounter", newLit(0)
       ))
@@ -1498,8 +1476,8 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
           "initTag",
           newLit"div",
           newStmtList(
-            if cycleTmpVar == "" or cycleTmpVar == "cycleCounter":
-              newVarStmt(ident(unqn), newLit(0))
+            if isDefaultCycle:
+              newVarStmt(unqn, newLit(0))
             else:
               newEmptyNode(),
             newVarStmt(
@@ -1549,3 +1527,9 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
       result.add(i)
     result.add(ident("__el" & $elemEventId))
     inc uniqueId
+```[cite: 2]
+
+Once you commit this to `master`, grab the new SHA and reinstall:
+```fish
+rm -rf ~/.nimble/pkgcache/*happyx*
+nimble install https://github.com/quimt/happyx@#$(git ls-remote https://github.com/quimt/happyx.git refs/heads/master | cut -f1)
