@@ -1450,7 +1450,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
     #   ...
     elif statement.kind == nnkForStmt:
       var
-        unqn = fmt"c{uniqueId.value}"
+        unqn = fmt"{uniqueId.value}"
         cycleName = ident(fmt"__r{uniqueId.value}")
       # extract cycle variables
       for i in 0..statement.len-3:
