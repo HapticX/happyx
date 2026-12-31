@@ -1130,7 +1130,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                   newCall("-", newCall("+", newLit(uniqueId.value), ident(cycleTmpVar))),
                   callRegister
                 ),
-                newCall(newDotExpr(bindSym"inc"), ident(cycleTmpVar)),
+                newCall(bindSym"inc", ident(cycleTmpVar)),
                 newCall("initTag", newLit"div", newCall("@", newNimNode(nnkBracket)), newLit(true)),
               )
             )
@@ -1228,7 +1228,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                   newCall("-", newCall("+", newLit(uniqueId.value), ident(cycleTmpVar))),
                   callRegister
                 ),
-                newCall(newDotExpr(bindSym"inc"), ident(cycleTmpVar)),
+                newCall(bindSym"inc", ident(cycleTmpVar)),
                 newCall("initTag", newLit"div", newCall("@", newNimNode(nnkBracket)), newLit(true))
               )
             )
@@ -1483,13 +1483,13 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
           ident"scopedCycleCounter",
           ident(unqn)
         ))
-        statement[^1].insert(0, newCall(newDotExpr(bindSym"inc"), ident(unqn)))
+        statement[^1].insert(0, newCall(bindSym"inc", ident(unqn)))
       else:
         statement[^1].insert(0, newNimNode(nnkAsgn).add(
           ident"scopedCycleCounter",
           ident(cycleTmpVar)
         ))
-        statement[^1].insert(0, newCall(newDotExpr(bindSym"inc"), ident(cycleTmpVar)))
+        statement[^1].insert(0, newCall(bindSym"inc", ident(cycleTmpVar)))
       statement[^1].add(newNimNode(nnkAsgn).add(
         ident"scopedCycleCounter", newLit(0)
       ))
