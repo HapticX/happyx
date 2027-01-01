@@ -1113,7 +1113,8 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                   newCall("-", newCall("+", newLit(uniqueId.value), cycleTmpVar)),
                   callRegister
                 ),
-                newCall(newDotExpr(ident"system", ident"inc"), cycleTmpVar),
+                quote do:
+                  system.inc(`cycleTmpVar`),
                 newCall("initTag", newLit"div", newCall("@", newNimNode(nnkBracket)), newLit(true)),
               )
             )
@@ -1211,7 +1212,8 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                   newCall("-", newCall("+", newLit(uniqueId.value), cycleTmpVar)),
                   callRegister
                 ),
-                newCall(newDotExpr(ident"system", ident"inc"), cycleTmpVar),
+                quote do:
+                  system.inc(`cycleTmpVar`),
                 newCall("initTag", newLit"div", newCall("@", newNimNode(nnkBracket)), newLit(true))
               )
             )
@@ -1461,13 +1463,17 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
           ident"scopedCycleCounter",
           unqn
         ))
-        statement[^1].insert(0, newCall(newDotExpr(ident"system", ident"inc"), unqn))
+        statement[^1].insert(0, quote do:
+          system.inc(`unqn`)
+        )
       else:
         statement[^1].insert(0, newNimNode(nnkAsgn).add(
           ident"scopedCycleCounter",
           cycleTmpVar
         ))
-        statement[^1].insert(0, newCall(newDotExpr(ident"system", ident"inc"), cycleTmpVar))
+        statement[^1].insert(0, quote do:
+          system.inc(`cycleTmpVar`)
+        )
       statement[^1].add(newNimNode(nnkAsgn).add(
         ident"scopedCycleCounter", newLit(0)
       ))
@@ -1529,3 +1535,4 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
       result.add(i)
     result.add(ident("__el" & $elemEventId))
     inc uniqueId
+```[cite: 3]
