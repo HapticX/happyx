@@ -1477,7 +1477,9 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
           newLit"div",
           newStmtList(
             if isDefaultCycle:
-              newVarStmt(unqn, newLit(0))
+              newNimNode(nnkVarSection).add(
+                newIdentDefs(unqn, ident"int", newLit(0))
+              ),
             else:
               newEmptyNode(),
             newVarStmt(
