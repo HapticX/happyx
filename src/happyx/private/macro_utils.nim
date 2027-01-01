@@ -781,7 +781,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
       # tag(attr="value"):
       #   ...
       if statement.len-2 > 0 and statementList.kind == nnkStmtList:
-        var builded = buildHtmlProcedure(tagName, statementList, inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars)
+        var builded = buildHtmlProcedure(tagName, statementList.copyNimTree(), inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars)
         for attr in statement[1 .. statement.len-2]:
           if attr.kind in AtomicNodes:
             # component params
@@ -808,7 +808,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
       # tag:
       #   ...
       else:
-        whenStmt[1].add(buildHtmlProcedure(tagName, statementList, inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars))
+        whenStmt[1].add(buildHtmlProcedure(tagName, statementList.copyNimTree(), inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars))
       
       # Component detect
       if statement[0].kind in {nnkIdent, nnkDotExpr, nnkBracketExpr} and statement[0] notin [ident"@", ident":="] and statement[^1].kind == nnkStmtList:
@@ -1429,33 +1429,76 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
     #   ...
     elif statement.kind == nnkForStmt:
       var
+        forStmt = statement.copyNimTree()
         unqn = ident(fmt"c{uniqueId.value}")
         cycleName = ident(fmt"__r{uniqueId.value}")
       # extract cycle variables
-      for i in 0..statement.len-3:
-        cycleVars.add statement[i]
+      for i in 0..forStmt.len-3:
+        cycleVars.add forStmt[i]
       inc uniqueId
       let isDefaultCycle = cycleTmpVar.kind == nnkEmpty or $cycleTmpVar == "cycleCounter"
       if isDefaultCycle:
-        statement[^1] = newStmtList(
+        forStmt[^1] = newStmtList(
           newCall(
             "add",
             cycleName,
-            buildHtmlProcedure(ident"div", statement[^1], inComponent, componentName, true, unqn, compTmpVar, cycleVars).add(
+            buildHtmlProcedure(ident"div", forStmt[^1], inComponent, componentName, true, unqn, compTmpVar, cycleVars).add(
               newLit(true)
             )
           ),
         )
       else:
-        statement[^1] = newStmtList(
+        forStmt[^1] = newStmtList(
           newCall(
             "add",
             cycleName,
-            buildHtmlProcedure(ident"div", statement[^1], inComponent, componentName, true, cycleTmpVar, compTmpVar, cycleVars).add(
+            buildHtmlProcedure(ident"div", forStmt[^1], inComponent, componentName, true, cycleTmpVar, compTmpVar, cycleVars).add(
               newLit(true)
             )
           ),
         )
+      for i in 0..forStmt.len-3:
+        discard cycleVars.pop()
+      if isDefaultCycle:
+        forStmt[^1].insert(0, newNimNode(nnkAsgn).add(
+          ident"scopedCycleCounter",
+          unqn
+        ))
+        forStmt[^1].insert(0, quote do:
+          system.inc(`unqn`)
+        )
+      else:
+        forStmt[^1].insert(0, newNimNode(nnkAsgn).add(
+          ident"scopedCycleCounter",
+          cycleTmpVar
+        ))
+        forStmt[^1].insert(0, quote do:
+          system.inc(`cycleTmpVar`)
+        )
+      forStmt[^1].add(newNimNode(nnkAsgn).add(
+        ident"scopedCycleCounter", newLit(0)
+      ))
+      result.add(
+        newCall(
+          "initTag",
+          newLit"div",
+          newStmtList(
+            if isDefaultCycle:
+              newNimNode(nnkVarSection).add(
+                newIdentDefs(unqn, ident"int", newLit(0))
+              )
+            else:
+              newEmptyNode(),
+            newVarStmt(
+              cycleName,
+              newCall(newNimNode(nnkBracketExpr).add(ident"newSeq", ident"TagRef"))
+            ),
+            forStmt,
+            cycleName,
+          ),
+          newLit(true)
+        )
+      )
       for i in 0..statement.len-3:
         discard cycleVars.pop()
       if isDefaultCycle:
