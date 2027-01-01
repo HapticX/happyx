@@ -1429,8 +1429,8 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
     #   ...
     elif statement.kind == nnkForStmt:
       var
-        unqn = genSym(nskVar, "c")
-        cycleName = genSym(nskVar, "__r")
+        unqn = ident(fmt"c{uniqueId.value}")
+        cycleName = ident(fmt"__r{uniqueId.value}")
       # extract cycle variables
       for i in 0..statement.len-3:
         cycleVars.add statement[i]
