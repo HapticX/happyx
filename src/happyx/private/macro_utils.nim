@@ -1535,4 +1535,3 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
       result.add(i)
     result.add(ident("__el" & $elemEventId))
     inc uniqueId
-```[cite: 3]
