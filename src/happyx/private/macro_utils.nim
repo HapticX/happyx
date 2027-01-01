@@ -1499,8 +1499,6 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
           newLit(true)
         )
       )
-      for i in 0..statement.len-3:
-        discard cycleVars.pop()
       if isDefaultCycle:
         statement[^1].insert(0, newNimNode(nnkAsgn).add(
           ident"scopedCycleCounter",
