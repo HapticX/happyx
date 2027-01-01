@@ -1427,7 +1427,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
     
     # for ... in ...:
     #   ...
-    elif statement.kind == nnkForStmt:
+elif statement.kind == nnkForStmt:
       var
         unqn = genSym(nskVar, "c")
         cycleName = genSym(nskVar, "__r")
@@ -1481,31 +1481,22 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
         newCall(
           "initTag",
           newLit"div",
-          newStmtList(
-            if isDefaultCycle:
-              newNimNode(nnkVarSection).add(
-                newIdentDefs(unqn, ident"int", newLit(0))
-              )
-            else:
-              newEmptyNode(),
-            newVarStmt(
+          newNimNode(nnkBlockStmt).add(
+            newEmptyNode(),
+            newStmtList(
+              if isDefaultCycle:
+                quote do:
+                  var `unqn`: int = 0
+              else:
+                newEmptyNode(),
+              quote do:
+                var `cycleName`: seq[TagRef] = @[],
+              statement,
               cycleName,
-              newCall(newNimNode(nnkBracketExpr).add(ident"newSeq", ident"TagRef"))
-            ),
-            statement,
-            cycleName,
+            )
           ),
           newLit(true)
         )
-      )
-    elif statement.kind == nnkStmtList:
-      var builded = buildHtmlProcedure(ident"div", statement, inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars)
-      result.add(builded)
-    else:
-      throwDefect(
-        HpxBuildHtmlDefect,
-        "invalid syntax: ",
-        lineInfoObj(statement)
       )
   
   # varargs -> seq
