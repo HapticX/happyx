@@ -1532,7 +1532,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
                 newEmptyNode(),
               quote do:
                 var `cycleName`: seq[TagRef] = @[],
-              statement,
+              forStmt,
               cycleName,
             )
           ),
