@@ -1437,7 +1437,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
         cycleVars.add forStmt[i]
       inc uniqueId
       let isDefaultCycle = cycleTmpVar.kind == nnkEmpty or $cycleTmpVar == "cycleCounter"
-      Cycle:
+      if isDefaultCycle:
         forStmt[^1] = newStmtList(
           newCall(
             "add",
