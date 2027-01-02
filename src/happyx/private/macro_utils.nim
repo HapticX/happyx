@@ -1437,7 +1437,7 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
         cycleVars.add forStmt[i]
       inc uniqueId
       let isDefaultCycle = cycleTmpVar.kind == nnkEmpty or $cycleTmpVar == "cycleCounter"
-      if isDefaultCycle:
+      Cycle:
         forStmt[^1] = newStmtList(
           newCall(
             "add",
@@ -1499,49 +1499,6 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
           newLit(true)
         )
       )
-      if isDefaultCycle:
-        statement[^1].insert(0, newNimNode(nnkAsgn).add(
-          ident"scopedCycleCounter",
-          unqn
-        ))
-        statement[^1].insert(0, quote do:
-          system.inc(`unqn`)
-        )
-      else:
-        statement[^1].insert(0, newNimNode(nnkAsgn).add(
-          ident"scopedCycleCounter",
-          cycleTmpVar
-        ))
-        statement[^1].insert(0, quote do:
-          system.inc(`cycleTmpVar`)
-        )
-      statement[^1].add(newNimNode(nnkAsgn).add(
-        ident"scopedCycleCounter", newLit(0)
-      ))
-      result.add(
-        newCall(
-          "initTag",
-          newLit"div",
-          newNimNode(nnkBlockStmt).add(
-            newEmptyNode(),
-            newStmtList(
-              if isDefaultCycle:
-                quote do:
-                  var `unqn`: int = 0
-              else:
-                newEmptyNode(),
-              quote do:
-                var `cycleName`: seq[TagRef] = @[],
-              forStmt,
-              cycleName,
-            )
-          ),
-          newLit(true)
-        )
-      )
-    elif statement.kind == nnkStmtList:
-      var builded = buildHtmlProcedure(ident"div", statement, inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars)
-      result.add(builded)
     else:
       throwDefect(
         HpxBuildHtmlDefect,
