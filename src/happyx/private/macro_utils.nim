@@ -1499,6 +1499,9 @@ proc buildHtmlProcedure*(root, body: NimNode, inComponent: bool = false,
           newLit(true)
         )
       )
+    elif statement.kind == nnkStmtList:
+      var builded = buildHtmlProcedure(ident"div", statement, inComponent, componentName, inCycle, cycleTmpVar, compTmpVar, cycleVars)
+      result.add(builded)
     else:
       throwDefect(
         HpxBuildHtmlDefect,
